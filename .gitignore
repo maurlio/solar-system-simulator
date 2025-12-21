@@ -1,0 +1,10 @@
+# IDEs
+.vscode/
+.idea/
+.DS_Store
+
+# Compilação
+build/
+*.o
+*.exe
+*.out
