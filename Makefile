@@ -1,7 +1,7 @@
 # Variáveis do Compilador
 CC = gcc
 CFLAGS = -Wall -Wextra -g
-LDFLAGS = -lglfw -lGL -lGLEW -lm
+LDFLAGS = -lglfw -lGL -lGLEW -lGLU -lm
 
 # Caminhos
 SRC_DIR = src

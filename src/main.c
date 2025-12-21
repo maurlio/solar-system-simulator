@@ -1,6 +1,27 @@
 #include <GL/glew.h>
+#include <GL/glu.h>
 #include <GLFW/glfw3.h>
+#include <cglm/cglm.h>
 #include <stdio.h>
+
+void setup_matrices(int width, int height)
+{
+    // Configuração basica do pipeline fixo (teste)
+    glViewport(0, 0, width, height);
+
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+
+    float aspect = (float)width / (float)height;
+    gluPerspective(45.0f, aspect, 0.1f, 100.0f);
+
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+
+    gluLookAt(0.0f, 0.0f, 20.0f, // Posição da câmera
+              0.0f, 0.0f, 0.0f,  // Ponto para onde a câmera está olhando
+              0.0f, 1.0f, 0.0f); // Vetor "up" da câmera
+}
 
 int main()
 {
@@ -10,12 +31,7 @@ int main()
         fprintf(stderr, "Falha ao inicializar GLFW \n");
         return -1;
     }
-
-    // Configura a versão do OpenGL
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-
+    
     GLFWwindow *window = glfwCreateWindow(800, 600, "Solar System Simulator", NULL, NULL);
 
     if (!window)
@@ -38,14 +54,25 @@ int main()
         return -1;
     }
 
+    glEnable(GL_DEPTH_TEST);
+
     // Loop principal
     while (!glfwWindowShouldClose(window))
     {
-        // Processa a entrada
-        glClearColor(0.05f, 0.05f, 0.05f, 1.0f); // Cor de fundo (espaço)
-        glClear(GL_COLOR_BUFFER_BIT);
+        int width, height;
+        glfwGetFramebufferSize(window, &width, &height);
+        setup_matrices(width, height);
 
-        // Troca os buffers e processa eventos (teclado/mouse)
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+        // Renderização de uma esfera simples (sol)
+        glBegin(GL_TRIANGLES);
+        glColor3f(1.0f, 1.0f, 0.0f); // Cor amarela
+        glVertex3f(0.0f, 1.0f, 0.0f);
+        glVertex3f(-1.0f, -1.0f, 0.0f);
+        glVertex3f(1.0f, -1.0f, 0.0f);
+        glEnd();
+
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
