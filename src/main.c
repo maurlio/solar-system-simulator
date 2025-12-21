@@ -3,6 +3,7 @@
 #include <GLFW/glfw3.h>
 #include <cglm/cglm.h>
 #include <stdio.h>
+#include "celestial.h"
 
 // Variaveis de controle da câmera
 float camera_distance = 20.0f;
@@ -79,6 +80,22 @@ void setup_matrices(int width, int height)
               0.0f, 1.0f, 0.0f);   // Vetor "up" da câmera
 }
 
+// Desenha um corpo celeste
+void draw_celestial_body(Celestial *body)
+{
+    glPushMatrix();
+
+    glTranslatef(body->position[0], body->position[1], body->position[2]);
+    glColor3f(body->color[0], body->color[1], body->color[2]);
+
+    GLUquadric *quad = gluNewQuadric();
+    gluSphere(quad, body->radius, 32, 32);
+    gluDeleteQuadric(quad);
+
+    glPopMatrix();
+}
+
+// Função principal
 int main()
 {
     // Inicializa o GLFW
@@ -117,6 +134,15 @@ int main()
 
     glEnable(GL_DEPTH_TEST);
 
+    // Cria um corpo celeste de exemplo (Sol)
+    Celestial sun = {
+        .name = "Sol",
+        .mass = 1.989e30f,
+        .position = {0.0f, 0.0f, 0.0f},
+        .radius = 3.0f,
+        .color = {1.0f, 0.9f, 0.0f} // Amarelo
+    };
+
     // Loop principal
     while (!glfwWindowShouldClose(window))
     {
@@ -126,13 +152,8 @@ int main()
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        // Renderização de uma esfera simples (sol)
-        glBegin(GL_TRIANGLES);
-        glColor3f(1.0f, 1.0f, 0.0f); // Cor amarela
-        glVertex3f(0.0f, 1.0f, 0.0f);
-        glVertex3f(-1.0f, -1.0f, 0.0f);
-        glVertex3f(1.0f, -1.0f, 0.0f);
-        glEnd();
+        // Desenha o corpo do Sol
+        draw_celestial_body(&sun);
 
         glfwSwapBuffers(window);
         glfwPollEvents();
