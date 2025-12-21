@@ -6,6 +6,8 @@
 #include "celestial.h"
 #include "physics.h"
 
+#define NUM_BODIES 4 // Sol, Terra, Mercurio, Vênus
+
 // Variaveis de controle da câmera
 float camera_distance = 20.0f;
 float camera_horizontal_angle = 0.0f;
@@ -135,25 +137,13 @@ int main()
 
     glEnable(GL_DEPTH_TEST);
 
-    // Cria um corpo celeste de exemplo (Sol)
-    Celestial sun = {
-        .name = "Sol",
-        .mass = 1000.0f,
-        .position = {0.0f, 0.0f, 0.0f},
-        .radius = 3.0f,
-        .color = {1.0f, 0.9f, 0.0f} // Amarelo
-    };
-
-    Celestial earth = {
-        .name = "Terra",
-        .mass = 1.0f,
-        .position = {30.0f, 0.0f, 0.0f}, // Aumentado para 30
-        .velocity = {0.0f, 0.0f, 2.0f}, // Velocidade orbital teórica para R=30, M=1000, G=0.1
-        .radius = 0.8f,
-        .color = {0.2f, 0.5f, 1.0f} // Azul
-    };
-
-    // Loop principal
+    Celestial bodies[NUM_BODIES] = {
+        {.name = "Sol", .mass = 1000.0f, .position = {0, 0, 0}, .radius = 3.0f, .color = {1, 0.9, 0}},
+        {.name = "Mercurio", .mass = 0.5f, .position = {10, 0, 0}, .velocity = {0, 0, 3.16f}, .radius = 0.4f, .color = {0.7, 0.7, 0.7}},
+        {.name = "Venus", .mass = 0.9f, .position = {18, 0, 0}, .velocity = {0, 0, 2.35f}, .radius = 0.7f, .color = {0.9, 0.6, 0.2}},
+        {.name = "Terra", .mass = 1.0f, .position = {30, 0, 0}, .velocity = {0, 0, 1.82f}, .radius = 0.8f, .color = {0.2, 0.5, 1.0}}};
+    
+        // Loop principal
     while (!glfwWindowShouldClose(window))
     {
         int width, height;
@@ -162,13 +152,17 @@ int main()
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        // Atualiza a física
-        apply_gravity(&sun, &earth);
-        update_position(&earth);
+        // Atualiza física e desenha corpos celestes
+        for (int i = 0; i < NUM_BODIES; i++)
+        {
+            if (i < 0)
+            {
+                apply_gravity(&bodies[0], &bodies[i]);
+                update_position(&bodies[i]);
+            }
 
-        // Desenha o corpos celestes
-        draw_celestial_body(&sun);
-        draw_celestial_body(&earth);
+            draw_celestial_body(&bodies[i]);
+        }
 
         glfwSwapBuffers(window);
         glfwPollEvents();
