@@ -4,6 +4,7 @@
 #include <cglm/cglm.h>
 #include <stdio.h>
 #include "celestial.h"
+#include "physics.h"
 
 // Variaveis de controle da câmera
 float camera_distance = 20.0f;
@@ -137,10 +138,19 @@ int main()
     // Cria um corpo celeste de exemplo (Sol)
     Celestial sun = {
         .name = "Sol",
-        .mass = 1.989e30f,
+        .mass = 1000.0f,
         .position = {0.0f, 0.0f, 0.0f},
         .radius = 3.0f,
         .color = {1.0f, 0.9f, 0.0f} // Amarelo
+    };
+
+    Celestial earth = {
+        .name = "Terra",
+        .mass = 1.0f,
+        .position = {30.0f, 0.0f, 0.0f}, // Aumentado para 30
+        .velocity = {0.0f, 0.0f, 2.0f}, // Velocidade orbital teórica para R=30, M=1000, G=0.1
+        .radius = 0.8f,
+        .color = {0.2f, 0.5f, 1.0f} // Azul
     };
 
     // Loop principal
@@ -152,8 +162,13 @@ int main()
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        // Desenha o corpo do Sol
+        // Atualiza a física
+        apply_gravity(&sun, &earth);
+        update_position(&earth);
+
+        // Desenha o corpos celestes
         draw_celestial_body(&sun);
+        draw_celestial_body(&earth);
 
         glfwSwapBuffers(window);
         glfwPollEvents();
