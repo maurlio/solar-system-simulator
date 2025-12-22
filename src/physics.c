@@ -1,28 +1,32 @@
 #include "physics.h"
 #include <math.h>
 
-// Aplica a força gravitacional entre dois corpos celestes
+// Aplica a força gravitacional do corpo 'a' sobre o corpo 'b'
 void apply_gravity(Celestial *a, Celestial *b)
 {
     vec3 difference;
     glm_vec3_sub(b->position, a->position, difference);
     float distance = glm_vec3_norm(difference);
 
-    // Evita divisão por zero ou forças extremamente altas em distâncias muito pequenas
-    if (distance < 3.0f)
-        distance = 3.0f; // Evita singularidade
-    
+    if (distance < 2.0f)
+        return; // Evita divisão por zero
 
-    // Cálculo da força gravitacional 
-    float force_magnitude = (GRAVITATIONAL_CONSTANT * a->mass * b->mass) / (distance * distance);
+    // Calcula a magnetude da aceleração gravitacional: a = (G * M) / r^2
+    float acceleration_magnitude = GRAVITATIONAL_CONSTANT * a->mass / (distance * distance);
 
-    vec3 force_direction;
+    // Calcula a direção da força gravitacional
+    vec3 force_direction; 
     glm_vec3_normalize_to(difference, force_direction);
 
-    // Atualiza a velocidade do corpo 'b' com base na força aplicada (direção oposta)
-    vec3 acceleration_b;
-    glm_vec3_scale(force_direction, -force_magnitude / b->mass, acceleration_b);
-    glm_vec3_add(b->velocity, acceleration_b, b->velocity);
+    // Calcula o vetor de aceleração
+    vec3 acceleration_vector;
+    glm_vec3_scale(force_direction, -acceleration_magnitude, acceleration_vector);
+
+    // Atualiza a velocidade do corpo b: v = v + a * delta_tempo
+    vec3 velocity_change;
+    glm_vec3_scale(acceleration_vector, DELTA_TIME, velocity_change);
+
+    glm_vec3_add(b->velocity, velocity_change, b->velocity);
 }
 
 // Atualiza a posição de um corpo celeste com base em sua velocidade

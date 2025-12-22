@@ -142,25 +142,28 @@ int main()
         {.name = "Mercurio", .mass = 0.5f, .position = {10, 0, 0}, .velocity = {0, 0, 3.16f}, .radius = 0.4f, .color = {0.7, 0.7, 0.7}},
         {.name = "Venus", .mass = 0.9f, .position = {18, 0, 0}, .velocity = {0, 0, 2.35f}, .radius = 0.7f, .color = {0.9, 0.6, 0.2}},
         {.name = "Terra", .mass = 1.0f, .position = {30, 0, 0}, .velocity = {0, 0, 1.82f}, .radius = 0.8f, .color = {0.2, 0.5, 1.0}}};
-    
-        // Loop principal
+
+    // Loop principal
     while (!glfwWindowShouldClose(window))
     {
         int width, height;
         glfwGetFramebufferSize(window, &width, &height);
         setup_matrices(width, height);
-
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        // Atualiza física e desenha corpos celestes
-        for (int i = 0; i < NUM_BODIES; i++)
+        // Atualiza física várias vezes por frame para estabilidade
+        for (int step = 0; step < 50; step++)
         {
-            if (i < 0)
+            for (int i = 1; i < NUM_BODIES; i++)
             {
                 apply_gravity(&bodies[0], &bodies[i]);
                 update_position(&bodies[i]);
             }
+        }
 
+        // Atualiza física e desenha corpos celestes
+        for (int i = 0; i < NUM_BODIES; i++)
+        {
             draw_celestial_body(&bodies[i]);
         }
 
