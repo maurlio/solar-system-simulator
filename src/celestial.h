@@ -3,7 +3,7 @@
 
 #include <cglm/cglm.h>
 
-#define MAX_TRAIL_POINTS 500 // Número máximo de pontos na trilha
+#define MAX_TRAIL_POINTS 2000 // Número máximo de pontos na trilha
 
 // Estrutura para representar um corpo celeste
 typedef struct

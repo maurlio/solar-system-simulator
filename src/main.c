@@ -118,23 +118,26 @@ void draw_celestial_body(Celestial *body)
 // Desenha a trilha de um corpo celeste
 void draw_trail(Celestial *body)
 {
-    if (body->trail_count < 2)
-        return;
-
-    glDisable(GL_LIGHTING);
-    glColor3f(0.3f, 0.3f, 0.3f);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glEnable(GL_LINE_SMOOTH);
+    glLineWidth(1.0f);
 
     glBegin(GL_LINE_STRIP);
 
     for (int i = 0; i < body->trail_count; i++)
     {
         // Calcula o índice correto na trilha circular
-        int index = (body->trail_index - body->trail_count + i + MAX_TRAIL_POINTS) % MAX_TRAIL_POINTS;
+        int index = (body->trail_index - i - 1 + MAX_TRAIL_POINTS) % MAX_TRAIL_POINTS;
+
+        float alpha = 1.0f - ((float)i / body->trail_count);
+        glColor4f(0.3f, 0.3f, 0.3f, alpha);
+
         glVertex3fv(body->trail[index]);
     }
 
     glEnd();
-    glEnable(GL_LIGHTING);
+    glDisable(GL_BLEND);
 }
 
 // Função principal
@@ -225,6 +228,23 @@ int main()
             }
         }
 
+        // Exibe informações no console a cada 60 frames
+        if (frame_count % 60 == 0)
+        {
+            printf("\033[H\033[J");
+            printf("Solar System Simulator - Status \n");
+            printf("Distância da câmera: %.2f | Zoom: Scroll \n", camera_distance);
+
+            for (int i = 0; i < NUM_BODIES; i++)
+            {
+                float dist = glm_vec3_norm(bodies[i].position);
+                printf("%s - Distância do Sol: %.2f | Posição: (%.2f, %.2f, %.2f) | Velocidade: (%.2f, %.2f, %.2f) \n",
+                       bodies[i].name, dist,
+                       bodies[i].position[0], bodies[i].position[1], bodies[i].position[2],
+                       bodies[i].velocity[0], bodies[i].velocity[1], bodies[i].velocity[2]);
+            }
+        }
+
         // Atualiza física e desenha corpos celestes
         for (int i = 0; i < NUM_BODIES; i++)
         {
@@ -233,6 +253,7 @@ int main()
                 draw_trail(&bodies[i]);
             }
 
+            glColor3fv(bodies[i].color);
             draw_celestial_body(&bodies[i]);
         }
 
