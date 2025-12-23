@@ -6,7 +6,7 @@
 #include "celestial.h"
 #include "physics.h"
 
-#define NUM_BODIES 4 // Sol, Terra, Mercurio, Vênus
+#define NUM_BODIES 6 // Sol, Terra, Mercurio, Vênus, Marte, Júpiter
 
 // Variaveis de controle da câmera
 float camera_distance = 20.0f;
@@ -22,8 +22,8 @@ void scroll_callback(GLFWwindow *window, double xoffset, double yoffset)
 
     if (camera_distance < 2.0f)
         camera_distance = 2.0f;
-    if (camera_distance > 100.0f)
-        camera_distance = 100.0f;
+    if (camera_distance > 200.0f)
+        camera_distance = 200.0f;
 }
 
 // Função de callback para posição do cursor
@@ -115,6 +115,7 @@ void draw_celestial_body(Celestial *body)
     glPopMatrix();
 }
 
+// Desenha a trilha de um corpo celeste
 void draw_trail(Celestial *body)
 {
     if (body->trail_count < 2)
@@ -177,9 +178,11 @@ int main()
 
     Celestial bodies[NUM_BODIES] = {
         {.name = "Sol", .mass = 1000.0f, .position = {0, 0, 0}, .radius = 3.0f, .color = {1, 0.9, 0}},
-        {.name = "Mercurio", .mass = 0.5f, .position = {10, 0, 0}, .velocity = {0, 0, 3.16f}, .radius = 0.4f, .color = {0.7, 0.7, 0.7}},
-        {.name = "Venus", .mass = 0.9f, .position = {18, 0, 0}, .velocity = {0, 0, 2.35f}, .radius = 0.7f, .color = {0.9, 0.6, 0.2}},
-        {.name = "Terra", .mass = 1.0f, .position = {30, 0, 0}, .velocity = {0, 0, 1.82f}, .radius = 0.8f, .color = {0.2, 0.5, 1.0}}};
+        {.name = "Mercurio", .mass = 0.5f, .position = {12, 0, 0}, .velocity = {0, 0, 2.88f}, .radius = 0.4f, .color = {0.7, 0.7, 0.7}},
+        {.name = "Venus", .mass = 0.9f, .position = {22, 0, 0}, .velocity = {0, 0, 2.13f}, .radius = 0.7f, .color = {0.9, 0.6, 0.2}},
+        {.name = "Terra", .mass = 1.0f, .position = {35, 0, 0}, .velocity = {0, 0, 1.69f}, .radius = 0.8f, .color = {0.2, 0.5, 1.0}},
+        {.name = "Marte", .mass = 0.7f, .position = {50, 0, 0}, .velocity = {0, 0, 1.41f}, .radius = 0.6f, .color = {1.0, 0.3, 0.1}},
+        {.name = "Jupiter", .mass = 10.0f, .position = {80, 0, 0}, .velocity = {0, 0, 1.12f}, .radius = 2.0f, .color = {0.8, 0.7, 0.5}}};
 
     for (int i = 0; i < NUM_BODIES; i++)
     {
@@ -200,7 +203,7 @@ int main()
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         // Atualiza física várias vezes por frame para estabilidade
-        for (int step = 0; step < 50; step++)
+        for (int step = 0; step < 40; step++)
         {
             for (int i = 1; i < NUM_BODIES; i++)
             {
@@ -225,7 +228,8 @@ int main()
         // Atualiza física e desenha corpos celestes
         for (int i = 0; i < NUM_BODIES; i++)
         {
-            if (i > 0) {
+            if (i > 0)
+            {
                 draw_trail(&bodies[i]);
             }
 

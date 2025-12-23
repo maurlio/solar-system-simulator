@@ -5,10 +5,10 @@
 void apply_gravity(Celestial *a, Celestial *b)
 {
     vec3 difference;
-    glm_vec3_sub(b->position, a->position, difference);
+    glm_vec3_sub(a->position, b->position, difference);
     float distance = glm_vec3_norm(difference);
 
-    if (distance < 2.0f)
+    if (distance < 4.0f)
         return; // Evita divisão por zero
 
     // Calcula a magnetude da aceleração gravitacional: a = (G * M) / r^2
@@ -20,7 +20,7 @@ void apply_gravity(Celestial *a, Celestial *b)
 
     // Calcula o vetor de aceleração
     vec3 acceleration_vector;
-    glm_vec3_scale(force_direction, -acceleration_magnitude, acceleration_vector);
+    glm_vec3_scale(force_direction, acceleration_magnitude, acceleration_vector);
 
     // Atualiza a velocidade do corpo b: v = v + a * delta_tempo
     vec3 velocity_change;
