@@ -8,6 +8,9 @@
 
 #define NUM_BODIES 6 // Sol, Terra, Mercurio, Vênus, Marte, Júpiter
 
+void draw_celestial(Celestial *body);
+void draw_trail(Celestial *body);
+
 // Variaveis de controle da câmera
 float camera_distance = 20.0f;
 float camera_horizontal_angle = 0.0f;
@@ -18,6 +21,9 @@ int mouse_pressed = 0;
 // Função de callback para movimentação do mouse
 void scroll_callback(GLFWwindow *window, double xoffset, double yoffset)
 {
+    (void)window;
+    (void)xoffset;
+
     camera_distance -= (float)yoffset * 2.0f;
 
     if (camera_distance < 2.0f)
@@ -29,6 +35,8 @@ void scroll_callback(GLFWwindow *window, double xoffset, double yoffset)
 // Função de callback para posição do cursor
 void cursor_position_callback(GLFWwindow *window, double xpos, double ypos)
 {
+    (void)window;
+
     if (mouse_pressed)
     {
         float sensitivity = 0.5f;
@@ -49,6 +57,9 @@ void cursor_position_callback(GLFWwindow *window, double xpos, double ypos)
 // Função de callback para botões do mouse
 void mouse_button_callback(GLFWwindow *window, int button, int action, int mods)
 {
+    (void)window;
+    (void)mods;
+
     if (button == GLFW_MOUSE_BUTTON_LEFT)
     {
         mouse_pressed = (action == GLFW_PRESS);
@@ -67,8 +78,7 @@ void setup_matrices(int width, int height)
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
 
-    float aspect = (float)width / (float)height;
-    gluPerspective(45.0f, aspect, 0.1f, 200.0f);
+    gluPerspective(45.0, (double)width / (double)height, 0.01, 1000.0);
 
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
@@ -84,7 +94,7 @@ void setup_matrices(int width, int height)
 }
 
 // Desenha um corpo celeste
-void draw_celestial_body(Celestial *body)
+void draw_celestial(Celestial *body)
 {
     glPushMatrix();
     glTranslatef(body->position[0], body->position[1], body->position[2]);
@@ -254,7 +264,7 @@ int main()
             }
 
             glColor3fv(bodies[i].color);
-            draw_celestial_body(&bodies[i]);
+            draw_celestial(&bodies[i]);
         }
 
         glfwSwapBuffers(window);
