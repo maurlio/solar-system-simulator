@@ -87,15 +87,53 @@ void setup_matrices(int width, int height)
 void draw_celestial_body(Celestial *body)
 {
     glPushMatrix();
-
     glTranslatef(body->position[0], body->position[1], body->position[2]);
-    glColor3f(body->color[0], body->color[1], body->color[2]);
+
+    glEnable(GL_COLOR_MATERIAL);
+    glColorMaterial(GL_FRONT, GL_AMBIENT_AND_DIFFUSE);
+
+    // Define a cor do corpo celeste
+    glColor3fv(body->color);
+
+    // Emite luz própria no corpo celeste se for o Sol
+    if (body->mass > 500.0f)
+    {
+        float emit[] = {body->color[0], body->color[1], body->color[2], 1.0f};
+        glMaterialfv(GL_FRONT, GL_EMISSION, emit);
+    }
+    else
+    {
+        float no_emit[] = {0.0f, 0.0f, 0.0f, 1.0f};
+        glMaterialfv(GL_FRONT, GL_EMISSION, no_emit);
+    }
 
     GLUquadric *quad = gluNewQuadric();
     gluSphere(quad, body->radius, 32, 32);
     gluDeleteQuadric(quad);
 
+    glDisable(GL_COLOR_MATERIAL);
     glPopMatrix();
+}
+
+void draw_trail(Celestial *body)
+{
+    if (body->trail_count < 2)
+        return;
+
+    glDisable(GL_LIGHTING);
+    glColor3f(0.3f, 0.3f, 0.3f);
+
+    glBegin(GL_LINE_STRIP);
+
+    for (int i = 0; i < body->trail_count; i++)
+    {
+        // Calcula o índice correto na trilha circular
+        int index = (body->trail_index - body->trail_count + i + MAX_TRAIL_POINTS) % MAX_TRAIL_POINTS;
+        glVertex3fv(body->trail[index]);
+    }
+
+    glEnd();
+    glEnable(GL_LIGHTING);
 }
 
 // Função principal
@@ -143,9 +181,19 @@ int main()
         {.name = "Venus", .mass = 0.9f, .position = {18, 0, 0}, .velocity = {0, 0, 2.35f}, .radius = 0.7f, .color = {0.9, 0.6, 0.2}},
         {.name = "Terra", .mass = 1.0f, .position = {30, 0, 0}, .velocity = {0, 0, 1.82f}, .radius = 0.8f, .color = {0.2, 0.5, 1.0}}};
 
+    for (int i = 0; i < NUM_BODIES; i++)
+    {
+        bodies[i].trail_index = 0;
+        bodies[i].trail_count = 0;
+    }
+
+    static int frame_count = 0;
+
     // Loop principal
     while (!glfwWindowShouldClose(window))
     {
+        frame_count++; // Incrementa o contador de frames
+
         int width, height;
         glfwGetFramebufferSize(window, &width, &height);
         setup_matrices(width, height);
@@ -161,9 +209,26 @@ int main()
             }
         }
 
+        // Atualiza trilhas a cada 10 frames
+        if (frame_count % 10 == 0)
+        {
+            for (int i = 1; i < NUM_BODIES; i++)
+            {
+                glm_vec3_copy(bodies[i].position, bodies[i].trail[bodies[i].trail_index]);
+                bodies[i].trail_index = (bodies[i].trail_index + 1) % MAX_TRAIL_POINTS;
+
+                if (bodies[i].trail_count < MAX_TRAIL_POINTS)
+                    bodies[i].trail_count++;
+            }
+        }
+
         // Atualiza física e desenha corpos celestes
         for (int i = 0; i < NUM_BODIES; i++)
         {
+            if (i > 0) {
+                draw_trail(&bodies[i]);
+            }
+
             draw_celestial_body(&bodies[i]);
         }
 

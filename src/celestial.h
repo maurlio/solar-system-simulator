@@ -3,6 +3,8 @@
 
 #include <cglm/cglm.h>
 
+#define MAX_TRAIL_POINTS 500 // Número máximo de pontos na trilha
+
 // Estrutura para representar um corpo celeste
 typedef struct
 {
@@ -12,6 +14,9 @@ typedef struct
     vec3 velocity;
     float radius;
     float color[3];
+    vec3 trail[MAX_TRAIL_POINTS];
+    int trail_index;
+    int trail_count;
 } Celestial;
 
 #endif
