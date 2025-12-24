@@ -6,12 +6,14 @@
 #include <time.h>
 #include "celestial.h"
 #include "physics.h"
+#include <string.h>
 
-#define NUM_BODIES 6 // Sol, Terra, Mercurio, Vênus, Marte, Júpiter
+#define NUM_BODIES 7 // Sol, Terra, Mercurio, Vênus, Marte, Júpiter e Saturno
 #define NUM_STARS 2000
 
 void draw_celestial(Celestial *body);
 void draw_trail(Celestial *body);
+void draw_rings(float inner_radius, float outer_radius, float r, float g, float b);
 
 // Variaveis de controle da câmera
 float camera_distance = 20.0f;
@@ -121,6 +123,14 @@ void draw_celestial(Celestial *body)
 
     GLUquadric *quad = gluNewQuadric();
     gluSphere(quad, body->radius, 32, 32);
+
+    // Desenha anéis se o corpo celeste tiver anéis
+    if (body->has_rings)
+    {
+        glRotatef(25.0f, 1.0f, 0.0f, 0.0f);
+        draw_rings(body->radius * 1.5f, body->radius * 2.5f, 0.7f, 0.6f, 0.5f);
+    }
+
     gluDeleteQuadric(quad);
 
     glDisable(GL_COLOR_MATERIAL);
@@ -170,7 +180,7 @@ void init_stars()
         float sin_phi = sqrtf(1.0f - cos_phi * cos_phi);
 
         // Raio fixo para as estrelas não interferirem nos corpos celestes
-        float radius = 800.0f; 
+        float radius = 800.0f;
 
         star_positions[i][0] = radius * sin_phi * cosf(theta);
         star_positions[i][1] = radius * sin_phi * sinf(theta);
@@ -183,7 +193,7 @@ void draw_stars()
 {
     glDisable(GL_LIGHTING);
     glDisable(GL_DEPTH_TEST);
-    
+
     glPointSize(1.2f);
     glBegin(GL_POINTS);
 
@@ -194,9 +204,27 @@ void draw_stars()
         glColor3f(brightness, brightness, brightness);
         glVertex3fv(star_positions[i]);
     }
-    
+
     glEnd();
     glEnable(GL_DEPTH_TEST);
+}
+
+// Desenha anéis ao redor de um corpo celeste
+void draw_rings(float inner_radius, float outer_radius, float r, float g, float b)
+{
+    glPushMatrix();
+    glRotatef(70, 1, 0, 0);
+
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glColor4f(r, g, b, 0.6f);
+
+    GLUquadric *quad = gluNewQuadric();
+    gluDisk(quad, inner_radius, outer_radius, 64, 1);
+    gluDeleteQuadric(quad);
+
+    glDisable(GL_BLEND);
+    glPopMatrix();
 }
 
 // Função principal
@@ -239,12 +267,13 @@ int main()
     glEnable(GL_DEPTH_TEST);
 
     Celestial bodies[NUM_BODIES] = {
-        {.name = "Sol", .mass = 1000.0f, .position = {0, 0, 0}, .radius = 3.0f, .color = {1, 0.9, 0}},
+        {.name = "Sol", .mass = 1000.0f, .position = {0, 0, 0}, .radius = 3.0f, .color = {1, 0.9, 0}, .has_rings = 0},
         {.name = "Mercurio", .mass = 0.5f, .position = {12, 0, 0}, .velocity = {0, 0, 2.88f}, .radius = 0.4f, .color = {0.7, 0.7, 0.7}},
         {.name = "Venus", .mass = 0.9f, .position = {22, 0, 0}, .velocity = {0, 0, 2.13f}, .radius = 0.7f, .color = {0.9, 0.6, 0.2}},
         {.name = "Terra", .mass = 1.0f, .position = {35, 0, 0}, .velocity = {0, 0, 1.69f}, .radius = 0.8f, .color = {0.2, 0.5, 1.0}},
         {.name = "Marte", .mass = 0.7f, .position = {50, 0, 0}, .velocity = {0, 0, 1.41f}, .radius = 0.6f, .color = {1.0, 0.3, 0.1}},
-        {.name = "Jupiter", .mass = 10.0f, .position = {80, 0, 0}, .velocity = {0, 0, 1.12f}, .radius = 2.0f, .color = {0.8, 0.7, 0.5}}};
+        {.name = "Jupiter", .mass = 10.0f, .position = {80, 0, 0}, .velocity = {0, 0, 1.12f}, .radius = 2.0f, .color = {0.8, 0.7, 0.5}},
+        {.name = "Saturno", .mass = 8.0f, .position = {110, 0, 0}, .velocity = {0, 0, 0.95f}, .radius = 1.7f, .color = {0.85, 0.75, 0.5}, .has_rings = 1}};
 
     for (int i = 0; i < NUM_BODIES; i++)
     {

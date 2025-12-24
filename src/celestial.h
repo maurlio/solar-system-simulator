@@ -17,6 +17,7 @@ typedef struct
     vec3 trail[MAX_TRAIL_POINTS];
     int trail_index;
     int trail_count;
+    int has_rings; // Indicador de anéis
 } Celestial;
 
 #endif
