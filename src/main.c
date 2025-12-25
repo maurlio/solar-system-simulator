@@ -9,6 +9,7 @@
 
 #include "camera.h"
 #include "celestial.h"
+#include "renderer.h"
 #include "physics.h"
 #include "stars.h"
 
@@ -17,93 +18,6 @@
 #include <time.h>
 
 #define NUM_BODIES 7 // Sol, Terra, Mercurio, Vênus, Marte, Júpiter e Saturno
-
-void draw_celestial(Celestial *body);
-void draw_trail(Celestial *body);
-void draw_rings(float inner_radius, float outer_radius, float r, float g, float b);
-
-// Desenha um corpo celeste
-void draw_celestial(Celestial *body)
-{
-    glPushMatrix();
-    glTranslatef(body->position[0], body->position[1], body->position[2]);
-
-    glEnable(GL_COLOR_MATERIAL);
-    glColorMaterial(GL_FRONT, GL_AMBIENT_AND_DIFFUSE);
-
-    // Define a cor do corpo celeste
-    glColor3fv(body->color);
-
-    // Emite luz própria no corpo celeste se for o Sol
-    if (body->mass > 500.0f)
-    {
-        float emit[] = {body->color[0], body->color[1], body->color[2], 1.0f};
-        glMaterialfv(GL_FRONT, GL_EMISSION, emit);
-    }
-    else
-    {
-        float no_emit[] = {0.0f, 0.0f, 0.0f, 1.0f};
-        glMaterialfv(GL_FRONT, GL_EMISSION, no_emit);
-    }
-
-    GLUquadric *quad = gluNewQuadric();
-    gluSphere(quad, body->radius, 32, 32);
-
-    // Desenha anéis se o corpo celeste tiver anéis
-    if (body->has_rings)
-    {
-        glRotatef(25.0f, 1.0f, 0.0f, 0.0f);
-        draw_rings(body->radius * 1.5f, body->radius * 2.5f, 0.7f, 0.6f, 0.5f);
-    }
-
-    gluDeleteQuadric(quad);
-
-    glDisable(GL_COLOR_MATERIAL);
-    glPopMatrix();
-}
-
-// Desenha a trilha de um corpo celeste
-void draw_trail(Celestial *body)
-{
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    glEnable(GL_LINE_SMOOTH);
-    glLineWidth(1.0f);
-
-    glBegin(GL_LINE_STRIP);
-
-    for (int i = 0; i < body->trail_count; i++)
-    {
-        // Calcula o índice correto na trilha circular
-        int index = (body->trail_index - i - 1 + MAX_TRAIL_POINTS) % MAX_TRAIL_POINTS;
-
-        float alpha = 1.0f - ((float)i / body->trail_count);
-        glColor4f(0.3f, 0.3f, 0.3f, alpha);
-
-        glVertex3fv(body->trail[index]);
-    }
-
-    glEnd();
-    glDisable(GL_BLEND);
-}
-
-// Desenha anéis ao redor de um corpo celeste
-void draw_rings(float inner_radius, float outer_radius, float r, float g, float b)
-{
-    glPushMatrix();
-    glRotatef(70, 1, 0, 0);
-
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    glColor4f(r, g, b, 0.6f);
-
-    GLUquadric *quad = gluNewQuadric();
-    gluDisk(quad, inner_radius, outer_radius, 64, 1);
-    gluDeleteQuadric(quad);
-
-    glDisable(GL_BLEND);
-    glPopMatrix();
-}
 
 // Função principal
 int main()
@@ -225,11 +139,11 @@ int main()
         {
             if (i > 0)
             {
-                draw_trail(&bodies[i]);
+                render_trail(&bodies[i]);
             }
 
             glColor3fv(bodies[i].color);
-            draw_celestial(&bodies[i]);
+            render_celestial(&bodies[i]);
         }
 
         glfwSwapBuffers(window);
