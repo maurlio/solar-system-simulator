@@ -1,38 +1,35 @@
 #include "physics.h"
 #include <math.h>
 
+#define MIN_DISTANCE_SQUARED 16.0f // (4.0f * 4.0f) Previne singularidades e divisões por zero
+
 // Aplica a força gravitacional do corpo 'a' sobre o corpo 'b'
-void apply_gravity(Celestial *a, Celestial *b)
+void apply_gravity(Celestial *a, Celestial *b, float delta_time)
 {
     vec3 difference;
     glm_vec3_sub(a->position, b->position, difference);
-    float distance = glm_vec3_norm(difference);
+    
+    float distance_squared = glm_vec3_norm2(difference);
 
-    if (distance < 4.0f)
-        return; // Evita divisão por zero
+    // Checagem de proximidade 
+    if (distance_squared < MIN_DISTANCE_SQUARED)
+        return;
 
-    // Calcula a magnetude da aceleração gravitacional: a = (G * M) / r^2
-    float acceleration_magnitude = GRAVITATIONAL_CONSTANT * a->mass / (distance * distance);
+    float distance = sqrtf(distance_squared);
 
-    // Calcula a direção da força gravitacional
-    vec3 force_direction; 
-    glm_vec3_normalize_to(difference, force_direction);
+    // F = G * m1 * m2 / r^2 
+    // a = F / m2 = G * m1 / r^2
 
-    // Calcula o vetor de aceleração
-    vec3 acceleration_vector;
-    glm_vec3_scale(force_direction, acceleration_magnitude, acceleration_vector);
-
-    // Atualiza a velocidade do corpo b: v = v + a * delta_tempo
-    vec3 velocity_change;
-    glm_vec3_scale(acceleration_vector, DELTA_TIME, velocity_change);
-
-    glm_vec3_add(b->velocity, velocity_change, b->velocity);
+    float inverse_distance_cubed = 1.0f / (distance_squared * distance);
+    float scalar = GRAVITATIONAL_CONSTANT * a->mass * inverse_distance_cubed * delta_time;
+    
+    // Aplica a alteração de velocidade diretamente (v = v + difference * scalar)
+    glm_vec3_muladds(difference, scalar, b->velocity);
 }
 
 // Atualiza a posição de um corpo celeste com base em sua velocidade
-void update_position(Celestial *c)
+void update_position(Celestial *c, float delta_time)
 {
-    vec3 displacement; // Deslocamento = velocidade * delta_tempo
-    glm_vec3_scale(c->velocity, DELTA_TIME, displacement);
-    glm_vec3_add(c->position, displacement, c->position);
+    // Integração Euler (p = p + v * dt)
+    glm_vec3_muladds(c->velocity, delta_time, c->position);
 }

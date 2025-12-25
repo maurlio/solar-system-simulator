@@ -123,7 +123,7 @@ void render_trail(Celestial *body)
 
     const int count = body->trail_count;
     const int current_index = body->trail_index;
-    const int inv_count = 1.0f / (float)count;
+    const float inv_count = 1.0f / (float)count;
 
     for (int i = 0; i < body->trail_count; i++)
     {
