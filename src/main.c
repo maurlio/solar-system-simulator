@@ -2,14 +2,15 @@
  * Solar System Simulator
  */
 
-#include "celestial.h"
-#include "physics.h"
-#include "stars.h"
-
 #include <GL/glew.h>
 #include <GLFW/glfw3.h>
 #include <GL/glu.h>
 #include <cglm/cglm.h>
+
+#include "camera.h"
+#include "celestial.h"
+#include "physics.h"
+#include "stars.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -20,88 +21,6 @@
 void draw_celestial(Celestial *body);
 void draw_trail(Celestial *body);
 void draw_rings(float inner_radius, float outer_radius, float r, float g, float b);
-
-// Variaveis de controle da câmera
-float camera_distance = 20.0f;
-float camera_horizontal_angle = 0.0f;
-float camera_vertical_angle = 0.0f;
-double last_x, last_y;
-int mouse_pressed = 0;
-
-// Função de callback para movimentação do mouse
-void scroll_callback(GLFWwindow *window, double xoffset, double yoffset)
-{
-    (void)window;
-    (void)xoffset;
-
-    camera_distance -= (float)yoffset * 2.0f;
-
-    if (camera_distance < 2.0f)
-        camera_distance = 2.0f;
-    if (camera_distance > 200.0f)
-        camera_distance = 200.0f;
-}
-
-// Função de callback para posição do cursor
-void cursor_position_callback(GLFWwindow *window, double xpos, double ypos)
-{
-    (void)window;
-
-    if (mouse_pressed)
-    {
-        float sensitivity = 0.5f;
-        camera_horizontal_angle += (xpos - last_x) * sensitivity;
-        camera_vertical_angle += (ypos - last_y) * sensitivity;
-
-        // Limitar o ângulo vertical para evitar inversões
-        if (camera_vertical_angle > 89.0f)
-            camera_vertical_angle = 89.0f;
-        if (camera_vertical_angle < -89.0f)
-            camera_vertical_angle = -89.0f;
-    }
-
-    last_x = xpos;
-    last_y = ypos;
-}
-
-// Função de callback para botões do mouse
-void mouse_button_callback(GLFWwindow *window, int button, int action, int mods)
-{
-    (void)window;
-    (void)mods;
-
-    if (button == GLFW_MOUSE_BUTTON_LEFT)
-    {
-        mouse_pressed = (action == GLFW_PRESS);
-    }
-}
-
-// Função para configurar as matrizes de projeção e visualização
-void setup_matrices(int width, int height)
-{
-    if (height == 0)
-        height = 1;
-
-    // Configuração basica do pipeline fixo (teste)
-    glViewport(0, 0, width, height);
-
-    glMatrixMode(GL_PROJECTION);
-    glLoadIdentity();
-
-    gluPerspective(45.0, (double)width / (double)height, 0.01, 1000.0);
-
-    glMatrixMode(GL_MODELVIEW);
-    glLoadIdentity();
-
-    // Calcula a posição da câmera com base nos ângulos e distância
-    float cam_x = camera_distance * cosf(camera_vertical_angle * 0.0174f) * sinf(camera_horizontal_angle * 0.0174f);
-    float cam_y = camera_distance * sinf(camera_vertical_angle * 0.0174f);
-    float cam_z = camera_distance * cosf(camera_vertical_angle * 0.0174f) * cosf(camera_horizontal_angle * 0.0174f);
-
-    gluLookAt(cam_x, cam_y, cam_z, // Posição da câmera
-              0.0f, 0.0f, 0.0f,    // Ponto para onde a câmera está olhando
-              0.0f, 1.0f, 0.0f);   // Vetor "up" da câmera
-}
 
 // Desenha um corpo celeste
 void draw_celestial(Celestial *body)
@@ -218,10 +137,14 @@ int main()
         return -1;
     }
 
+    Camera camera;
+    init_camera(&camera);
+    glfwSetWindowUserPointer(window, &camera);
+
     // Configura callbacks
-    glfwSetScrollCallback(window, scroll_callback);
-    glfwSetCursorPosCallback(window, cursor_position_callback);
-    glfwSetMouseButtonCallback(window, mouse_button_callback);
+    glfwSetScrollCallback(window, handle_camera_scroll);
+    glfwSetCursorPosCallback(window, handle_camera_cursor);
+    glfwSetMouseButtonCallback(window, handle_camera_mouse_button);
 
     glEnable(GL_DEPTH_TEST);
 
@@ -251,7 +174,8 @@ int main()
 
         int width, height;
         glfwGetFramebufferSize(window, &width, &height);
-        setup_matrices(width, height);
+        setup_camera_projection(width, height);
+        apply_camera_view(&camera);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         draw_stars();
@@ -284,7 +208,7 @@ int main()
         {
             printf("\033[H\033[J");
             printf("Solar System Simulator - Status \n");
-            printf("Distância da câmera: %.2f | Zoom: Scroll \n", camera_distance);
+            printf("Distância da câmera: %.2f | Zoom: Scroll \n", camera.distance);
 
             for (int i = 0; i < NUM_BODIES; i++)
             {
