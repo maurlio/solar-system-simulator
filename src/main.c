@@ -1,15 +1,21 @@
-#include <GL/glew.h>
-#include <GL/glu.h>
-#include <GLFW/glfw3.h>
-#include <cglm/cglm.h>
-#include <stdio.h>
-#include <time.h>
+/**
+ * Solar System Simulator
+ */
+
 #include "celestial.h"
 #include "physics.h"
+#include "stars.h"
+
+#include <GL/glew.h>
+#include <GLFW/glfw3.h>
+#include <GL/glu.h>
+#include <cglm/cglm.h>
+
+#include <stdio.h>
 #include <string.h>
+#include <time.h>
 
 #define NUM_BODIES 7 // Sol, Terra, Mercurio, Vênus, Marte, Júpiter e Saturno
-#define NUM_STARS 2000
 
 void draw_celestial(Celestial *body);
 void draw_trail(Celestial *body);
@@ -162,53 +168,6 @@ void draw_trail(Celestial *body)
     glDisable(GL_BLEND);
 }
 
-// Posições das estrelas de fundo
-vec3 star_positions[NUM_STARS];
-
-// Inicializa posições aleatórias para as estrelas de fundo
-void init_stars()
-{
-    srand(time(NULL));
-
-    for (int i = 0; i < NUM_STARS; i++)
-    {
-        // Angulo horizontal aleatório entre 0 e 360 graus
-        float theta = ((float)rand() / (float)RAND_MAX) * 2.0f * 3.14159f;
-
-        // Angulo vertical corrido para distribuição de todas a esfera
-        float cos_phi = 1.0f - 2.0f * ((float)rand() / (float)RAND_MAX);
-        float sin_phi = sqrtf(1.0f - cos_phi * cos_phi);
-
-        // Raio fixo para as estrelas não interferirem nos corpos celestes
-        float radius = 800.0f;
-
-        star_positions[i][0] = radius * sin_phi * cosf(theta);
-        star_positions[i][1] = radius * sin_phi * sinf(theta);
-        star_positions[i][2] = radius * cos_phi;
-    }
-}
-
-// Desenha as estrelas de fundo
-void draw_stars()
-{
-    glDisable(GL_LIGHTING);
-    glDisable(GL_DEPTH_TEST);
-
-    glPointSize(1.2f);
-    glBegin(GL_POINTS);
-
-    // Desenha cada estrela com brilho variável
-    for (int i = 0; i < NUM_STARS; i++)
-    {
-        float brightness = 0.4f + ((float)(rand() % 10) / 20.0f);
-        glColor3f(brightness, brightness, brightness);
-        glVertex3fv(star_positions[i]);
-    }
-
-    glEnd();
-    glEnable(GL_DEPTH_TEST);
-}
-
 // Desenha anéis ao redor de um corpo celeste
 void draw_rings(float inner_radius, float outer_radius, float r, float g, float b)
 {
@@ -283,7 +242,7 @@ int main()
 
     static int frame_count = 0;
 
-    init_stars();
+    stars_init();
 
     // Loop principal
     while (!glfwWindowShouldClose(window))
@@ -295,7 +254,7 @@ int main()
         setup_matrices(width, height);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        draw_stars();
+        stars_draw();
 
         // Atualiza física várias vezes por frame para estabilidade
         for (int step = 0; step < 40; step++)
