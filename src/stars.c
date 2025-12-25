@@ -24,7 +24,7 @@ static vec3 star_positions[NUM_STARS];
 /**
  * @brief Inicializa o sistema de estrelas.
  */
-void stars_init()
+void init_stars()
 {
     srand(time(NULL));
 
@@ -46,7 +46,7 @@ void stars_init()
 /**
  * @brief Renderiza as estrelas no fundo.
  */
-void stars_draw()
+void draw_stars()
 {
     glDisable(GL_LIGHTING);
     glDisable(GL_DEPTH_TEST);

@@ -242,7 +242,7 @@ int main()
 
     static int frame_count = 0;
 
-    stars_init();
+    init_stars();
 
     // Loop principal
     while (!glfwWindowShouldClose(window))
@@ -254,7 +254,7 @@ int main()
         setup_matrices(width, height);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        stars_draw();
+        draw_stars();
 
         // Atualiza física várias vezes por frame para estabilidade
         for (int step = 0; step < 40; step++)

@@ -8,11 +8,11 @@
 /**
  * @brief Inicializa o sistema de estrelas.
  */
-void stars_init();
+void init_stars();
 
 /**
  * @brief Reenderiza o sistema de estrelas.
  */
-void stars_draw();
+void draw_stars();
 
 #endif
