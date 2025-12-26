@@ -1,7 +1,3 @@
-/**
- * @file renderer.c
- * @brief Implementações das funções de renderização.
- */
 #include <GL/glew.h>
 #include <GL/glu.h>
 #include <stddef.h>
@@ -9,7 +5,7 @@
 #include "renderer.h"
 
 /**
- * @brief Definições de constantes para renderização.
+ * Definições de constantes para renderização.
  */
 #define MASS_EMISSION_THRESHOLD 500.0f
 #define SPHERE_SLICES 32
@@ -18,12 +14,12 @@
 #define RING_LOOPS 1
 
 /**
- * @brief Quadric compartilhado para evitar re-alocação a cada chamada.
+ * Quadric compartilhado para evitar re-alocação a cada chamada.
  */
 static GLUquadric *s_shared_quadric = NULL;
 
 /**
- * @brief Garante que o Quadric esteja alocado.
+ * Garante que o Quadric esteja alocado.
  */
 static inline GLUquadric *get_shared_quadric(void)
 {
@@ -38,9 +34,28 @@ static inline GLUquadric *get_shared_quadric(void)
 }
 
 /**
- * @brief Inicializa recursos estáticos de renderizador.
+ * Renderiza anéis ao redor de um corpo celeste.
  */
-void render_init(void)
+static void draw_planetary_rings(float inner_radius, float outer_radius, float r, float g, float b)
+{
+    glPushMatrix();
+    glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT);
+
+    /* Rotaciona para ficar no plano equatorial */
+    glRotatef(90.0f, 1.0f, 0.0f, 0.0f);
+    glDisable(GL_LIGHTING);
+
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+    glColor4f(r, g, b, 0.6f);
+    gluDisk(get_shared_quadric(), inner_radius, outer_radius, 64, 1);
+
+    glPopAttrib();
+    glPopMatrix();
+}
+
+void renderer_init(void)
 {
     if (!s_shared_quadric)
     {
@@ -48,10 +63,7 @@ void render_init(void)
     }
 }
 
-/**
- * @brief Limpa recursos estáticos de renderizador.
- */
-void render_cleanup(void)
+void renderer_terminate(void)
 {
     if (s_shared_quadric)
     {
@@ -60,11 +72,7 @@ void render_cleanup(void)
     }
 }
 
-/**
- * @brief Renderiza um corpo celeste na tela.
- * @param body Ponteiro para o corpo celeste a ser renderizado.
- */
-void render_celestial(Celestial *body)
+void renderer_draw_celestial(const Celestial *body)
 {
     if (!body)
         return;
@@ -72,7 +80,6 @@ void render_celestial(Celestial *body)
     glPushMatrix();
     glTranslatef(body->position[0], body->position[1], body->position[2]);
 
-    // Salva estado de iluminação e cor atual.
     glPushAttrib(GL_LIGHTING_BIT | GL_CURRENT_BIT);
 
     glEnable(GL_COLOR_MATERIAL);
@@ -81,7 +88,7 @@ void render_celestial(Celestial *body)
 
     static const float no_emit[4] = {0.0f, 0.0f, 0.0f, 1.0f};
 
-    // Emite luz própria no corpo celeste se massa for muito alta (ex: Sol)
+    /* Configura emissão de luz (brilho próprio) para estrelas */
     if (body->mass > MASS_EMISSION_THRESHOLD)
     {
         float emit[4] = {body->color[0], body->color[1], body->color[2], 1.0f};
@@ -96,21 +103,18 @@ void render_celestial(Celestial *body)
 
     if (body->has_rings)
     {
+        /* Ajuste visual para inclinação dos anéis */
         glRotatef(25.0f, 1.0f, 0.0f, 0.0f);
-        render_rings(body->radius * 1.5f, body->radius * 2.5f, 0.7f, 0.6f, 0.5f);
+        draw_planetary_rings(body->radius * 1.5f, body->radius * 2.5f, 0.7f, 0.6f, 0.5f);
     }
 
-    glPopAttrib(); // Restaura iluminação e cor
+    glPopAttrib();
     glPopMatrix();
 }
 
-/**
- * @brief Renderiza a trilha de um corpo celeste na tela.
- * @param body Ponteiro para o corpo celeste cuja trilha será renderizada.
- */
-void render_trail(Celestial *body)
+void renderer_draw_trail(const Celestial *body)
 {
-    if (!body || body->trail_count <= 0)
+    if (!body || body->trail_length <= 0)
         return;
 
     glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT);
@@ -121,18 +125,22 @@ void render_trail(Celestial *body)
 
     glBegin(GL_LINE_STRIP);
 
-    const int count = body->trail_count;
-    const int current_index = body->trail_index;
+    /* Renderiza do ponto mais recente para o mais antigo (fade out) */
+    const int count = body->trail_length;
+    const int current_index = body->trail_head_index;
     const float inv_count = 1.0f / (float)count;
 
-    for (int i = 0; i < body->trail_count; i++)
+    for (int i = 0; i < body->trail_length; i++)
     {
+        /* Calcula índice no buffer circular voltando 'i' passos a partir da 'cabeça' */
         int index = current_index - 1 - i;
 
-        if (index < 0) {
+        if (index < 0)
+        {
             index += MAX_TRAIL_POINTS;
         }
 
+        /* Alpha diminui conforme o ponto é mais antigo */
         float alpha = 1.0f - (i * inv_count);
         glColor4f(0.3f, 0.3f, 0.3f, alpha);
 
@@ -141,28 +149,4 @@ void render_trail(Celestial *body)
 
     glEnd();
     glPopAttrib();
-}
-
-/**
- * @brief Renderiza anéis ao redor de um corpo celeste.
- * @param inner_radius Raio interno dos anéis.
- * @param outer_radius Raio externo dos anéis.
- * @param color Vetor de 3 floats (RGB)
- */
-void render_rings(float inner_radius, float outer_radius, float r, float g, float b)
-{
-    glPushMatrix();
-    glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT);
-
-    glRotatef(90.0f, 1.0f, 0.0f, 0.0f);
-    glDisable(GL_LIGHTING);
-
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_CONSTANT_ALPHA);
-
-    glColor4f(r, g, b, 0.6f);
-    gluDisk(get_shared_quadric(), inner_radius, outer_radius, 64, 1);
-
-    glPopAttrib();
-    glPopMatrix();
 }

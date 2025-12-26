@@ -1,34 +1,36 @@
-/**
- * @file camera.c
- * @brief Implementações relacionadas à câmera
- */
-
 #include "camera.h"
 #include <GL/glu.h>
 #include <math.h>
 
 /**
- * @brief Inicializa a câmera com valores padrão
- * @param camera Ponteiro para a estrutura Camera a ser inicializada
+ * Fator de conversão Graus em Radianos (PI / 180)
  */
-void init_camera(Camera *camera)
-{
-    camera->distance = 20.0f;
-    camera->horizontal_angle = 0.0f;
-    camera->vertical_angle = 0.0f;
-    camera->last_x = 0.0;
-    camera->last_y = 0.0;
-    camera->mouse_pressed = 0;
-}
+#define DEGREE_TO_RADIAN 0.01745329f
 
 /**
- * @brief Configura as matrizes de projeção da câmera
- * @param width Largura da janela
- * @param height Altura da janela
+ * Limites de zoom
  */
-void setup_camera_projection(int width, int height)
+#define MIN_ZOOM_DISTANCE 2.0f
+#define MAX_ZOOM_DISTANCE 200.0f
+
+/**
+ * Limite vertical para evitar Gimbal Lock visual (quase 90 graus)
+ */
+#define MAX_VERTICAL_ANGLE 89.0f
+
+void camera_init(Camera *camera)
 {
-    // Evita divisão por zero
+    camera->distance = 40.0f;
+    camera->horizontal_angle = 0.0f;
+    camera->vertical_angle = 45.0f;
+    camera->last_cursor_x = 0.0;
+    camera->last_cursor_y = 0.0;
+    camera->is_dragging = 0;
+}
+
+void camera_update_projection(int width, int height)
+{
+    /* Evita divisão por zero */
     if (height == 0)
         height = 1;
 
@@ -40,97 +42,88 @@ void setup_camera_projection(int width, int height)
     gluPerspective(45.0, (double)width / (double)height, 0.01, 1000.0);
 }
 
-/**
- * @brief Aplica a visualização da câmera
- * @param camera Ponteiro para a estrutura Camera
- */
-void apply_camera_view(Camera *camera)
+void camera_apply_view(Camera *camera)
 {
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
 
-    float cam_x = camera->distance * cosf(camera->vertical_angle * 0.0174f) * sinf(camera->horizontal_angle * 0.0174f);
-    float cam_y = camera->distance * sinf(camera->vertical_angle * 0.0174f);
-    float cam_z = camera->distance * cosf(camera->vertical_angle * 0.0174f) * cosf(camera->horizontal_angle * 0.0174f);
+    /**
+     * Conversão para coordenadas esféricas
+     * x = r * cos(phi) * sin(theta)
+     * y = r * sin(phi)
+     * z = r * cos(phi) * cos(theta)
+     */
 
-    gluLookAt(cam_x, cam_y, cam_z, // Posição da câmera
-              0.0f, 0.0f, 0.0f,    // Ponto para onde a câmera está olhando
-              0.0f, 1.0f, 0.0f);   // Vetor "up" da câmera
+    float theta = camera->horizontal_angle * DEGREE_TO_RADIAN;
+    float phi = camera->vertical_angle * DEGREE_TO_RADIAN;
+
+    float cam_x = camera->distance * cosf(phi) * sinf(theta);
+    float cam_y = camera->distance * sinf(phi);
+    float cam_z = camera->distance * cosf(phi) * cosf(theta);
+
+    gluLookAt(cam_x, cam_y, cam_z, 
+              0.0f, 0.0f, 0.0f,    
+              0.0f, 1.0f, 0.0f);   
 }
 
-/**
- * @brief Callback para o scroll do mouse
- * @param window Ponteiro para a janela GLFW
- * @param xoffset Deslocamento em x do scroll
- * @param yoffset Deslocamento em y do scroll
- */
-void handle_camera_scroll(GLFWwindow *window, double xoffset, double yoffset)
+void camera_on_scroll(GLFWwindow *window, double xoffset, double yoffset)
 {
-    (void)window;
     (void)xoffset;
 
     Camera *camera = (Camera *)glfwGetWindowUserPointer(window);
-
     if (!camera)
         return;
 
-    camera->distance -= (float)yoffset * 2.0f;
+    camera->distance -= (float)yoffset * 2.0f; /* Zoom in/out */
 
-    if (camera->distance < 2.0f)
-        camera->distance = 2.0f;
+    /* Limitação da distância */
+    if (camera->distance < MIN_ZOOM_DISTANCE)
+        camera->distance = MIN_ZOOM_DISTANCE;
 
-    if (camera->distance > 200.0f)
-        camera->distance = 200.0f;
+    if (camera->distance > MAX_ZOOM_DISTANCE)
+        camera->distance = MAX_ZOOM_DISTANCE;
 }
 
-/**
- * @brief Callback para o movimento do cursor do mouse
- * @param window Ponteiro para a janela GLFW
- * @param xpos Posição atual do cursor em x
- * @param ypos Posição atual do cursor em y
-*/
-void handle_camera_cursor(GLFWwindow *window, double xpos, double ypos)
+void camera_on_cursor_move(GLFWwindow *window, double xpos, double ypos)
 {
     Camera *camera = (Camera *)glfwGetWindowUserPointer(window);
-
     if (!camera)
         return;
 
-    if (camera->mouse_pressed)
+    if (camera->is_dragging)
     {
         float sensitivity = 0.5f;
-        camera->horizontal_angle += (xpos - camera->last_x) * sensitivity;
-        camera->vertical_angle += (ypos - camera->last_y) * sensitivity;
 
-        // Limitar o ângulo vertical para evitar inversões
+        /* Calcula delta do movimento */
+        double delta_x = xpos - camera->last_cursor_x;
+        double delta_y = ypos - camera->last_cursor_y;
+
+        camera->horizontal_angle += delta_x * sensitivity;
+        camera->vertical_angle += delta_y * sensitivity;
+
+        /* Limitar o ângulo vertical para evitar inversões */
         if (camera->vertical_angle > 89.0f)
             camera->vertical_angle = 89.0f;
+
         if (camera->vertical_angle < -89.0f)
             camera->vertical_angle = -89.0f;
     }
 
-    camera->last_x = xpos;
-    camera->last_y = ypos;
+    /* Atualiza última posição conhecida para o próximo frame */
+    camera->last_cursor_x = xpos;
+    camera->last_cursor_y = ypos;
 }
 
-/**
- * @brief Callback para os botões do mouse
- * @param window Ponteiro para a janela GLFW
- * @param button Botão do mouse que foi pressionado ou liberado
- * @param action Ação (pressionado ou liberado)
- * @param mods Modificadores de teclado ativos
- */
-void handle_camera_mouse_button(GLFWwindow *window, int button, int action, int mods)
+void camera_on_mouse_click(GLFWwindow *window, int button, int action, int mods)
 {
-    (void)mods;
+    (void)mods; /* Modificadores (Shift/Ctrl) ignorados */
 
     Camera *camera = (Camera *)glfwGetWindowUserPointer(window);
-
     if (!camera)
         return;
 
     if (button == GLFW_MOUSE_BUTTON_LEFT)
     {
-        camera->mouse_pressed = (action == GLFW_PRESS);
+        camera->is_dragging = (action == GLFW_PRESS);
     }
 }

@@ -1,18 +1,15 @@
-/**
- * @file stars.h
- * @brief Declarações para o sistema de estrelas.
- */
 #ifndef STARS_H
 #define STARS_H
 
 /**
- * @brief Inicializa o sistema de estrelas.
+ * Inicializa o sistema de estrelas, gerando posições aleatórias.
  */
-void init_stars();
+void stars_init(void);
 
 /**
- * @brief Reenderiza o sistema de estrelas.
+ * Renderiza o campo de estrelas.
+ * Deve ser chamado antes dos objetos opacos ou com depth buffer configurado adequadamente.
  */
-void draw_stars();
+void stars_draw(void);
 
 #endif

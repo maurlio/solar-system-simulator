@@ -1,64 +1,67 @@
-/**
- * @file stars.c
- * @brief Implementação do sistema de estrelas.
- */
 #include "stars.h"
-
 #include <GL/glew.h>
 #include <cglm/cglm.h>
-
 #include <stdlib.h>
 #include <time.h>
 #include <math.h>
 
 /**
- * @brief Número total de estrelas no sistema.
+ * Número total de estrelas no sistema.
  */
 #define NUM_STARS 2000
 
 /**
- * @brief Posições das estrelas.
+ * Raio da esfera de estrelas.
+ */
+#define STAR_FIELD_RADIUS 800.0f
+
+/**
+ * Valor de PI.
+ */
+#define PI 3.14159265359f
+
+/**
+ * Posições das estrelas.
  */
 static vec3 star_positions[NUM_STARS];
 
-/**
- * @brief Inicializa o sistema de estrelas.
- */
-void init_stars()
+void stars_init(void)
 {
-    srand(time(NULL));
+    srand((unsigned int)time(NULL));
 
-    // Gera posições aleatórias para as estrelas em uma esfera ao redor da cena 3D
+    /* Gera posições aleatórias distribuídas uniformemente em uma esfera */
     for (int i = 0; i < NUM_STARS; i++)
     {
-        float theta = ((float)rand() / RAND_MAX) * 2.0f * 3.14159f;
-        float cos_phi = 1.0f - 2.0f * ((float)rand() / RAND_MAX);
-        float sin_phi = sqrtf(1.0f - cos_phi * cos_phi);
-        float radius = 800.0f;
+        /**
+         * Distribuição uniforme sobre a superfície da esfera
+         * Theta (azimute): [0, 2*PI]
+         * Cos(phi) (elevação): [-1, 1]
+         */
 
-        star_positions[i][0] = radius * sin_phi * cosf(theta);
-        star_positions[i][1] = radius * sin_phi * sinf(theta);
-        star_positions[i][2] = radius * cos_phi;
+        float u1 = (float)rand() / RAND_MAX;
+        float u2 = (float)rand() / RAND_MAX;
+
+        float theta = 2.0 * PI * u1;
+        float cos_phi = 1.0f - 2.0f * u2;
+        float sin_phi = sqrtf(1.0f - cos_phi * cos_phi);
+
+        star_positions[i][0] = STAR_FIELD_RADIUS * sin_phi * cosf(theta);
+        star_positions[i][1] = STAR_FIELD_RADIUS * sin_phi * sinf(theta);
+        star_positions[i][2] = STAR_FIELD_RADIUS * cos_phi;
     }
-    
 }
 
-/**
- * @brief Renderiza as estrelas no fundo.
- */
-void draw_stars()
+void stars_draw()
 {
+    glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT);
     glDisable(GL_LIGHTING);
-    glDisable(GL_DEPTH_TEST);
 
-    glPointSize(1.2f);
+    glColor3f(1.0f, 1.0f, 1.0f);
+
     glBegin(GL_POINTS);
 
-    // Desenha cada estrela com brilho variável
     for (int i = 0; i < NUM_STARS; i++)
     {
-        float brightness = 0.4f + ((float)(rand() % 10) / 20.0f);
-        glColor3f(brightness, brightness, brightness);
         glVertex3fv(star_positions[i]);
     }
 
